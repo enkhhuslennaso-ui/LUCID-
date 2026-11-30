@@ -3,16 +3,34 @@ from discord.ext import commands
 from discord.ui import View, Select, Button
 import datetime
 import io
+import os
+from flask import Flask
+from threading import Thread
 
-# ================= ТОХИРГОО (ӨӨРИЙН ID-НУУДЫГ ОРУУЛНА УУ) =================
-TOKEN = "ТАНЫ_БОТНЫ_ТОКЕН"
+# ================= ТОХИРГОО =================
+TOKEN = os.environ.get("TOKEN") # Render дээр Environment variable ашиглах бол
 
-CATEGORY_ID = 1571213412032188626      # Тикет нээгдэх Category-ийн ID
-LOG_CHANNEL_ID = 1571216472095727716   # Хаагдсан тикетийн лог очих сувгийн ID
+CATEGORY_ID = 1571213412032188626      
+LOG_CHANNEL_ID = 1571216472095727716   
 
-ADMIN_1_ID = 1576093865046184016       # Тикет нээгдэхэд дуудагдах 1-р хүний ID
-ADMIN_2_ID = 1571435945813614612       # Тикет нээгдэхэд дуудагдах 2-р хүний ID
-# =========================================================================
+ADMIN_1_ID = 1576093865046184016       
+ADMIN_2_ID = 1571435945813614612       
+# ============================================
+
+# --- FLASK СЕРВЕР (Render 24/7 ажиллах зориулалттай) ---
+app = Flask('')
+
+@app.route('/')
+def home():
+    return "Bot is running 24/7!"
+
+def run_flask():
+    app.run(host='0.0.0.0', port=8080)
+
+def keep_alive():
+    t = Thread(target=run_flask)
+    t.start()
+# --------------------------------------------------------
 
 intents = discord.Intents.default()
 intents.message_content = True
@@ -42,7 +60,6 @@ class TicketControls(View):
         channel = interaction.channel
         log_channel = bot.get_channel(LOG_CHANNEL_ID)
         
-        # Чат болон зургийн түүхийг цуглуулах
         messages = []
         async for msg in channel.history(limit=None, oldest_first=True):
             ub_time = msg.created_at + datetime.timedelta(hours=8)
@@ -119,7 +136,6 @@ class TicketSelect(Select):
 
         choice = self.values[0]
         
-        # Сонголт бүрд тохирсон гарчиг, дизайн
         if choice == "support":
             channel_name = f"support-{user.name}"
             title = "🛠️ Тусламж / Support Тикет"
@@ -145,7 +161,6 @@ class TicketSelect(Select):
             desc = f"Сайн байна уу {user.mention}?\n\nХамтран ажиллах саналаа дэлгэрэнгүй бичиж үлдээнэ үү. **Ариун албаны баг** тун удахгүй тантай холбогдох болно."
             color = discord.Color.purple()
 
-        # Эрхийн тохиргоо
         admin1 = guild.get_member(ADMIN_1_ID)
         admin2 = guild.get_member(ADMIN_2_ID)
 
@@ -159,21 +174,18 @@ class TicketSelect(Select):
         if admin2:
             overwrites[admin2] = discord.PermissionOverwrite(read_messages=True, send_messages=True)
 
-        # Суваг үүсгэх
         ticket_channel = await guild.create_text_channel(
             name=channel_name,
             category=category,
             overwrites=overwrites
         )
 
-        # Гоёмсог Embed үүсгэх
         embed = discord.Embed(title=title, description=desc, color=color)
         embed.set_thumbnail(url=user.display_avatar.url)
         embed.add_field(name="📌 Статус", value="⏳ Админ хүлээгдэж байна", inline=True)
         embed.add_field(name="👤 Нээсэн хүн", value=user.mention, inline=True)
         embed.set_footer(text="Ариун алба • Ticket System", icon_url=guild.icon.url if guild.icon else None)
 
-        # 2 хүнийг mention хийж илгээх
         mentions = f"{user.mention} | <@{ADMIN_1_ID}> <@{ADMIN_2_ID}>"
         await ticket_channel.send(content=mentions, embed=embed, view=TicketControls())
 
@@ -189,7 +201,6 @@ class TicketPanelView(View):
         self.add_item(TicketSelect())
 
 
-# ---------------- 3. ПАНЕЛ ИЛГЭЭХ КОМАНД ----------------
 @bot.command()
 @commands.has_permissions(administrator=True)
 async def panel(ctx):
@@ -215,4 +226,6 @@ async def on_ready():
     bot.add_view(TicketControls())
     print(f"✅ {bot.user} амжилттай аслаа!")
 
+# Flask ажиллуулах функцээ дуудах
+keep_alive()
 bot.run(TOKEN)
