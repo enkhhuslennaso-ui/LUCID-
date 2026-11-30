@@ -3,12 +3,12 @@ from discord.ext import commands
 from discord.ui import View, Select, Button
 import datetime
 import io
-import os
 from flask import Flask
 from threading import Thread
 
 # ================= ТОХИРГОО =================
-TOKEN = os.environ.get("TOKEN") # Render дээр Environment variable ашиглах бол
+# Доорх "ТАНЫ_БОТНЫ_ТОКЕН" гэсэн хэсэгт Discord Developer Portal-аас авсан токеноо хашилтанд (") хийж бичнэ үү
+TOKEN = "ТАНЫ_БОТНЫ_ТОКЕН"
 
 CATEGORY_ID = 1571213412032188626      
 LOG_CHANNEL_ID = 1571216472095727716   
@@ -226,6 +226,5 @@ async def on_ready():
     bot.add_view(TicketControls())
     print(f"✅ {bot.user} амжилттай аслаа!")
 
-# Flask ажиллуулах функцээ дуудах
 keep_alive()
 bot.run(TOKEN)
